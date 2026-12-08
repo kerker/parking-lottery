@@ -24,6 +24,9 @@ h1{font-size:1.5rem;margin:0 0 16px}
 .grid{display:grid;grid-template-columns:420px 1fr;gap:16px;align-items:start}
 .col{display:flex;flex-direction:column;gap:16px;min-width:0}
 @media(max-width:820px){.grid{grid-template-columns:1fr}}
+.settings{grid-column:1/-1}
+.sgrid{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:0 16px}
+@media(max-width:820px){.sgrid{grid-template-columns:1fr}}
 @media(min-width:821px){.results{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
 .card h2{font-size:1rem;margin:0 0 10px}
@@ -66,39 +69,46 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div class="wrap">
   <h1>🛵 機車位抽籤</h1>
   <div class="grid">
-    <div class="col">
-      <div class="card stage">
-        <div class="counter" id="counter"></div>
-        <div class="who" id="who">準備就緒</div>
-        <div class="arrow">▼</div>
-        <div class="slot" id="slot">?</div>
-        <div class="msg" id="msg"></div>
-        <div class="btns" style="justify-content:center">
-          <button id="one" class="primary">抽下一位</button>
-          <button id="auto">全部自動抽</button>
-          <button id="stop" disabled>暫停</button>
+    <div class="card settings">
+      <h2>參數設定</h2>
+      <div class="sgrid">
+        <div>
+          <label>車位數上限（編號 1 ～ N）</label>
+          <input id="maxSpot" type="number" min="1">
+          <label>不參與抽籤的車位號碼（逗號分隔，可用範圍，如 13, 14, 20-22）</label>
+          <input id="excluded">
+          <div class="btns"><button id="init" class="primary">套用設定 / 重新開始</button></div>
+          <div class="stat" id="stat"></div>
+        </div>
+        <div>
+          <label>住戶名單（可手動編輯，換行或逗號分隔，如 A2-7F）</label>
+          <textarea id="residents" style="min-height:170px"></textarea>
+        </div>
+        <div>
+          <label>不參與抽籤的委員住戶（換行或逗號分隔，需與住戶名單寫法相同）</label>
+          <textarea id="committee" style="min-height:170px" placeholder="例：A1-4F, B2-7F"></textarea>
         </div>
       </div>
+    </div>
 
-    <div class="card">
-      <h2>參數設定</h2>
-      <label>車位數上限（編號 1 ～ N）</label>
-      <input id="maxSpot" type="number" min="1">
-      <label>不參與抽籤的車位號碼（逗號分隔，可用範圍，如 13, 14, 20-22）</label>
-      <input id="excluded">
-      <label>住戶名單（可手動編輯，換行或逗號分隔，如 A2-7F）</label>
-      <textarea id="residents"></textarea>
-      <label>不參與抽籤的委員住戶（換行或逗號分隔，需與住戶名單寫法相同）</label>
-      <textarea id="committee" style="min-height:60px" placeholder="例：A1-4F, B2-7F"></textarea>
-      <div class="btns"><button id="init" class="primary">套用設定 / 重新開始</button></div>
-      <div class="stat" id="stat"></div>
-    </div>
-    </div>
-      <div class="card results">
-        <h2>抽籤結果 <span id="cnt" style="color:var(--muted);font-weight:400"></span></h2>
-        <div class="list" id="list"></div>
-        <div class="tools"><button id="sort">排序：依住戶</button><button id="copy">複製結果</button></div>
+    <div class="card stage">
+      <div class="counter" id="counter"></div>
+      <div class="who" id="who">準備就緒</div>
+      <div class="arrow">▼</div>
+      <div class="slot" id="slot">?</div>
+      <div class="msg" id="msg"></div>
+      <div class="btns" style="justify-content:center">
+        <button id="one" class="primary">抽下一位</button>
+        <button id="auto">全部自動抽</button>
+        <button id="stop" disabled>暫停</button>
       </div>
+    </div>
+
+    <div class="card results">
+      <h2>抽籤結果 <span id="cnt" style="color:var(--muted);font-weight:400"></span></h2>
+      <div class="list" id="list"></div>
+      <div class="tools"><button id="sort">排序：依住戶</button><button id="copy">複製結果</button></div>
+    </div>
   </div>
 </div>
 
