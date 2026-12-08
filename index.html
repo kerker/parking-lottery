@@ -71,6 +71,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <input id="excluded">
       <label>住戶名單（可手動編輯，換行或逗號分隔，如 A2-7F）</label>
       <textarea id="residents"></textarea>
+      <label>不參與抽籤的委員住戶（換行或逗號分隔，需與住戶名單寫法相同）</label>
+      <textarea id="committee" style="min-height:60px" placeholder="例：A1-4F, B2-7F"></textarea>
       <div class="btns"><button id="init" class="primary">套用設定 / 重新開始</button></div>
       <div class="stat" id="stat"></div>
     </div>
@@ -101,6 +103,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 // ===== 預設參數（可在頁面上修改）=====
 const CONFIG = {
   maxSpot: 161,                // 車位數上限
+  committee: '',               // 不參與抽籤的委員住戶（逗號分隔）
   excluded: '1-12',            // 不參與抽籤的車位號碼（可用逗號與範圍）
   residents: 'A1-4F,A1-5F,A1-6F,A1-7F,A1-8F,A1-9F,A1-10F,A1-11F,A1-13F,A1-14F,A2-4F,A2-5F,A2-6F,A2-8F,A2-9F,A2-10F,A2-11F,A2-12F,A3-12F,A2-13F,A3-4F,A3-5F,A3-6F,A3-7F,A3-8F,A3-11F,A3-13F,A5-4F,A5-5F,A5-6F,A5-7F,A5-8F,A5-9F,A5-11F,A5-12F,A5-13F,A5-14F,A6-4F,A6-5F,A6-6F,A6-7F,A6-8F,A6-9F,A6-10F,A6-11F,A6-12F,A6-13F,B1-1F,B1-2F,B1-3F,B1-4F,B1-5F,B1-6F,B1-7F,B1-8F,B1-9F,B1-10F,B1-11F,B1-12F,B1-13F,B1-14F,B1-15F,B2-1F,B2-2F,B2-3F,B2-4F,B2-5F,B2-6F,B2-7F,B2-8F,B2-9F,B2-10F,B2-11F,B2-12F,B2-13F,B2-14F,B3-1F,B3-2F,B3-3F,B3-4F,B3-5F,B3-6F,B3-7F,B3-8F,B3-9F,B3-10F,B3-11F,B3-12F,B3-13F,B3-14F,B3-15F,B5-1F,B5-2F,B5-3F,B5-4F,B5-5F,B5-6F,B5-7F,B5-8F,B5-9F,B5-10F,B5-11F,B5-12F,B5-13F,B5-14F,B6-1F,B6-3F,B6-4F,B6-5F,B6-6F,B6-7F,B6-8F,B6-9F,B6-10F,B6-11F,B6-12F,B6-13F,B6-14F,B7-1F,B7-2F,B7-3F,B7-4F,B7-5F,B7-6F,B7-7F,B7-8F,B7-9F,B7-10F,B7-11F,B7-12F,B7-13F,B7-14F,B8-1F,B8-2F,B8-3F,B8-4F,B8-5F,B8-6F,B8-7F,B8-8F,B8-9F,B8-11F,B8-12F,B8-13F,B8-14F,B8-15F,B9-1F',
 };
@@ -140,12 +143,19 @@ function init(){
   const max = Math.max(1, parseInt($('maxSpot').value)||1);
   const ex = parseNums($('excluded').value);
   pool = []; for(let i=1;i<=max;i++) if(!ex.has(i)) pool.push(i);
-  const names = [...new Set($('residents').value.split(/[,，、\n\s]+/).map(s=>s.trim().toUpperCase()).filter(Boolean))];
+  const parse = s => s.normalize('NFKC').replace(/[\u2010-\u2015\u2212]/g,'-').split(/[,，、\n\s]+/).map(t=>t.trim().toUpperCase()).filter(Boolean);
+  const skip = new Set(parse($('committee').value));
+  const all = [...new Set(parse($('residents').value))];
+  const names = all.filter(n=>!skip.has(n));
+  const skipped = all.length - names.length;
+  const unknown = [...skip].filter(n=>!all.includes(n));
   queue = shuffle(names); results = []; stopFlag = false;
   $('list').innerHTML = ''; $('who').textContent = '準備就緒'; $('slot').textContent = '?'; $('slot').className = 'slot';
   let tip = '';
   if(names.length > pool.length) tip = `⚠ 住戶（${names.length}）多於可抽車位（${pool.length}），${names.length-pool.length} 位將抽不到車位。`;
   else tip = `可抽車位 ${pool.length} 個，住戶 ${names.length} 戶。`;
+  if(skipped) tip += ` 委員 ${skipped} 戶不參與。`;
+  if(unknown.length) tip += ` ⚠ 委員名單中找不到這些住戶：${unknown.join('、')}。`;
   $('msg').textContent = tip;
   update(); setBtns();
 }
@@ -209,6 +219,7 @@ $('copy').onclick = async ()=>{
 $('maxSpot').value = CONFIG.maxSpot;
 $('excluded').value = CONFIG.excluded;
 $('residents').value = CONFIG.residents;
+$('committee').value = CONFIG.committee;
 init();
 </script>
 </body>
