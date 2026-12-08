@@ -143,7 +143,7 @@ const GAP_MS = 200;            // 自動抽籤時，每位之間的間隔
 
 const $ = id => document.getElementById(id);
 let queue = [], pool = [], results = [], busy = false, stopFlag = false, sortMode = 'who', committee = new Set();
-let initPool = [], appliedSettings = null;
+let initPool = [], appliedSettings = null, startTime = null, endTime = null;
 let applied = false;   // 必須先「套用設定」才能抽籤
 const canDraw = () => applied && queue.length > 0 && (pool.length > 0 || committee.has(queue[0]));
 const SORTS = {who:'依住戶', spot:'依車位', order:'依抽出順序'};
@@ -174,7 +174,7 @@ function parseNums(str){
 }
 
 function init(){
-  applied = true;
+  applied = true; startTime = endTime = null;
   const max = Math.max(1, parseInt($('maxSpot').value)||1);
   const ex = parseNums($('excluded').value);
   pool = []; for(let i=1;i<=max;i++) if(!ex.has(i)) pool.push(i);
@@ -213,12 +213,13 @@ function setBtns(){
 async function drawOne(){
   if(!canDraw()) return false;
   const who = queue.shift();
+  if(!startTime) startTime = Date.now();
   const slot = $('slot');
   $('who').textContent = who;
   if(committee.has(who)){            // 委員：跳過，不分配車位
     slot.className = 'slot landed';
     slot.innerHTML = '委員<small>跳過</small>';
-    results.push({who, spot:null, committee:true});
+    results.push({who, spot:null, committee:true}); endTime = Date.now();
     renderList(who); update();
     await sleep(250);
     return true;
@@ -232,7 +233,7 @@ async function drawOne(){
   pool.splice(idx,1);
   slot.className = 'slot landed';
   slot.innerHTML = spot + '<small>號</small>';
-  results.push({who, spot});
+  results.push({who, spot}); endTime = Date.now();
   renderList(who);
   update();
   return true;
@@ -267,7 +268,10 @@ $('sort').onclick = ()=>{
 function mountPlayer(root, data){
   const st = data.settings;
   const setHtml = st ? '<details class="pl-set" open><summary>參數設定</summary><dl><dt>車位數上限</dt><dd>' + st.max + '</dd><dt>不參與抽籤的車位</dt><dd>' + (st.excluded || '無') + '</dd><dt>可抽車位</dt><dd>' + data.spots.length + ' 個</dd><dt>住戶名單（' + st.residents.length + ' 戶）</dt><dd>' + st.residents.join('、') + '</dd><dt>不參與抽籤的委員（' + st.committee.length + ' 戶）</dt><dd>' + (st.committee.join('、') || '無') + '</dd></dl></details>' : '';
-  root.innerHTML = '<div class="pl-wrap"><div class="pl-stage"><h2>' + data.title + '</h2><div class="pl-count"></div><div class="pl-who">按「播放」開始</div><div class="pl-arrow">▼</div><div class="pl-slot">?</div><div class="pl-btns"><button class="pl-play pl-primary">▶ 播放</button><button class="pl-re">⟲ 重播</button><button class="pl-sp">速度 1x</button></div>' + setHtml + '</div><div class="pl-res"><h3></h3><div class="pl-list"></div></div></div>';
+  const fmt = t => t ? new Date(t).toLocaleString('zh-TW', {hour12:false}) : '-';
+  const dur = (data.startTime && data.endTime) ? Math.round((data.endTime - data.startTime) / 1000) : 0;
+  const timeHtml = '<div class="pl-time"><div>開始時間：' + fmt(data.startTime) + '</div><div>' + (data.finished ? '結束時間：' : '最後抽籤時間：') + fmt(data.endTime) + '</div>' + (dur ? '<div>歷時：' + Math.floor(dur/60) + ' 分 ' + (dur%60) + ' 秒</div>' : '') + '</div>';
+  root.innerHTML = '<div class="pl-wrap"><div class="pl-stage"><h2>' + data.title + '</h2>' + timeHtml + '<div class="pl-count"></div><div class="pl-who">按「播放」開始</div><div class="pl-arrow">▼</div><div class="pl-slot">?</div><div class="pl-btns"><button class="pl-play pl-primary">▶ 播放</button><button class="pl-re">⟲ 重播</button><button class="pl-sp">速度 1x</button></div>' + setHtml + '</div><div class="pl-res"><h3></h3><div class="pl-list"></div></div></div>';
   const q = s => root.querySelector(s);
   const speeds = [1,2,4,8], total = data.results.length;
   let si = 0, token = 0, idx = 0, shown = [], pool = data.spots.slice(), playing = false;
@@ -325,10 +329,11 @@ const PLAYER_CSS = '.pl-wrap{--bg:#f5f6fa;--card:#fff;--text:#1d2433;--muted:#6b
  + '.pl-slot.rolling{animation:plshake .12s infinite}.pl-slot.landed{animation:plpop .5s}@keyframes plshake{0%,100%{transform:translateY(-3px)}50%{transform:translateY(3px)}}@keyframes plpop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:scale(1)}}'
  + '.pl-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}.pl-btns button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--text);padding:9px 14px;border-radius:10px}.pl-btns .pl-primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}'
  + '.pl-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-height:75vh;overflow:auto}.pl-item{display:flex;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:.95rem}.pl-item b{color:var(--accent)}.pl-item.c{opacity:.75}.pl-item.c b{color:var(--muted);font-size:.85rem}.pl-item.new{animation:plpop .4s}'
+ + '.pl-time{text-align:left;font-size:.85rem;color:var(--muted);margin:-4px 0 12px;line-height:1.6}'
  + '.pl-set{margin-top:16px;text-align:left;font-size:.85rem;border-top:1px solid var(--line);padding-top:10px}.pl-set summary{cursor:pointer;font-weight:600}.pl-set dt{color:var(--muted);margin-top:8px}.pl-set dd{margin:2px 0 0;word-break:break-all;max-height:110px;overflow:auto}'
  + '@media(max-width:520px){.pl-item{padding:6px 5px;font-size:.78rem;flex-wrap:wrap}}';
 function replayData(){
-  return { title:'機車位抽籤回放', spots:initPool.slice(), settings:appliedSettings, results:results.map(r=>({who:r.who, spot:r.spot, committee:!!r.committee})) };
+  return { title:'機車位抽籤回放', spots:initPool.slice(), settings:appliedSettings, startTime, endTime, finished:!canDraw(), results:results.map(r=>({who:r.who, spot:r.spot, committee:!!r.committee})) };
 }
 $('replay').onclick = ()=>{
   if(!results.length){ $('msg').textContent = '目前還沒有抽籤結果可回放'; return; }
