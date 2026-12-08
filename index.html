@@ -58,7 +58,8 @@ button.attn{animation:pulse 1.2s infinite}
 .counter span{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 14px;font-size:.9rem;color:var(--muted)}
 .counter b{color:var(--accent);font-size:1.15rem;font-variant-numeric:tabular-nums}
 .results{margin-top:0}
-.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+@media(max-width:520px){.list{gap:5px}.item{padding:6px 5px!important;font-size:.78rem!important;flex-wrap:wrap;column-gap:4px}}
 .item{display:flex;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:.95rem}
 .item.new{animation:pop .4s}
 .item b{color:var(--accent)}
