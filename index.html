@@ -79,7 +79,7 @@ button.attn{animation:pulse 1.2s infinite}
 .item b{color:var(--accent)}
 .item.C{opacity:.75}.item.C b{color:var(--muted);font-size:.85rem}
 .item.A{border-left:4px solid #4c6ef5}.item.B{border-left:4px solid #12b886}
-.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px;position:sticky;top:0;z-index:2;background:var(--card);padding:6px 0}
 </style>
 </head>
 <body>
@@ -123,9 +123,9 @@ button.attn{animation:pulse 1.2s infinite}
 
     <div class="card results">
       <h2>抽籤結果 <span id="cnt" style="color:var(--muted);font-weight:400"></span></h2>
+      <div class="tools"><button id="sort">排序：依住戶</button><button id="copy">複製結果</button><button id="pdf">匯出 PDF</button><button id="replay">▶ 回放動畫</button><button id="exp">匯出動畫 HTML</button></div>
       <div class="printhead" id="phead"></div>
       <div class="list" id="list"></div>
-      <div class="tools"><button id="sort">排序：依住戶</button><button id="copy">複製結果</button><button id="pdf">匯出 PDF</button><button id="replay">▶ 回放動畫</button><button id="exp">匯出動畫 HTML</button></div>
     </div>
   </div>
 </div>
