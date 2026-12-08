@@ -40,6 +40,8 @@ textarea{min-height:90px;resize:vertical;font-size:.85rem}
 button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--text);padding:9px 14px;border-radius:10px}
 button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 button:disabled{opacity:.45;cursor:not-allowed}
+button.attn{animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(232,89,12,.5)}50%{box-shadow:0 0 0 8px rgba(232,89,12,0)}}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .stat{font-size:.85rem;color:var(--muted);margin-top:10px}
 .stage{text-align:center;padding:24px 12px}
@@ -125,7 +127,8 @@ const GAP_MS = 200;            // 自動抽籤時，每位之間的間隔
 
 const $ = id => document.getElementById(id);
 let queue = [], pool = [], results = [], busy = false, stopFlag = false, sortMode = 'who', committee = new Set();
-const canDraw = () => queue.length > 0 && (pool.length > 0 || committee.has(queue[0]));
+let applied = false;   // 必須先「套用設定」才能抽籤
+const canDraw = () => applied && queue.length > 0 && (pool.length > 0 || committee.has(queue[0]));
 const SORTS = {who:'依住戶', spot:'依車位', order:'依抽出順序'};
 function wkey(w){ const m = w.match(/^([A-Z]+)(\d+)-(\d+)F$/); return m ? [m[1],+m[2],+m[3]] : [w,0,0]; }
 function cmpWho(a,b){ const x=wkey(a.who), y=wkey(b.who); return x[0]<y[0]?-1 : x[0]>y[0]?1 : (x[1]-y[1] || x[2]-y[2]); }
@@ -154,6 +157,7 @@ function parseNums(str){
 }
 
 function init(){
+  applied = true;
   const max = Math.max(1, parseInt($('maxSpot').value)||1);
   const ex = parseNums($('excluded').value);
   pool = []; for(let i=1;i<=max;i++) if(!ex.has(i)) pool.push(i);
@@ -183,6 +187,8 @@ function update(){
 function setBtns(){
   const done = !canDraw();
   $('one').disabled = busy || done; $('auto').disabled = busy || done; $('stop').disabled = !busy;
+  ['maxSpot','excluded','residents','committee','init'].forEach(id=>$(id).disabled = busy);
+  $('init').classList.toggle('attn', !applied);
 }
 
 async function drawOne(){
@@ -249,7 +255,14 @@ $('maxSpot').value = CONFIG.maxSpot;
 $('excluded').value = CONFIG.excluded;
 $('residents').value = CONFIG.residents;
 $('committee').value = CONFIG.committee;
-init();
+// 設定被修改後，必須重新套用才能抽籤
+['maxSpot','excluded','residents','committee'].forEach(id=>$(id).addEventListener('input',()=>{
+  if(!applied) return;
+  applied = false; setBtns();
+  $('msg').textContent = '⚠ 設定已變更，請先按「套用設定 / 重新開始」才能繼續抽籤。';
+}));
+$('msg').textContent = '請先確認參數，並按「套用設定 / 重新開始」後才能開始抽籤。';
+setBtns();
 </script>
 </body>
 </html>
