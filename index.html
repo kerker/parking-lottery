@@ -55,6 +55,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .item{display:flex;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:.95rem}
 .item.new{animation:pop .4s}
 .item b{color:var(--accent)}
+.item.C{opacity:.75}.item.C b{color:var(--muted);font-size:.85rem}
 .item.A{border-left:4px solid #4c6ef5}.item.B{border-left:4px solid #12b886}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 </style>
@@ -105,23 +106,24 @@ const CONFIG = {
   maxSpot: 161,                // 車位數上限
   committee: '',               // 不參與抽籤的委員住戶（逗號分隔）
   excluded: '1-12',            // 不參與抽籤的車位號碼（可用逗號與範圍）
-  residents: 'A1-4F,A1-5F,A1-6F,A1-7F,A1-8F,A1-9F,A1-10F,A1-11F,A1-12F,A1-13F,A1-14F,A2-4F,A2-5F,A2-6F,A2-7F,A2-8F,A2-9F,A2-10F,A2-11F,"A2-12F,A3-12F",A2-13F,A3-4F,A3-5F,A3-6F,A3-7F,A3-8F,A3-10F,A3-11F,A3-13F,A5-4F,A5-5F,A5-6F,A5-7F,A5-8F,A5-9F,A5-10F,A5-11F,A5-12F,A5-13F,A5-14F,A6-4F,A6-5F,A6-6F,A6-7F,A6-8F,A6-9F,A6-10F,A6-11F,A6-12F,A6-13F,B1-1F,B1-2F,B1-3F,B1-4F,B1-5F,B1-6F,B1-7F,B1-8F,B1-9F,B1-10F,B1-11F,B1-12F,B1-13F,B1-14F,B1-15F,B2-1F,B2-2F,B2-3F,B2-4F,B2-5F,B2-6F,B2-7F,B2-8F,B2-9F,B2-10F,B2-11F,B2-12F,B2-13F,B2-14F,B3-1F,B3-2F,B3-3F,B3-4F,B3-5F,B3-6F,B3-7F,B3-8F,B3-9F,B3-10F,B3-11F,B3-12F,B3-13F,B3-14F,B3-15F,B5-1F,B5-2F,B5-3F,B5-4F,B5-5F,B5-6F,B5-7F,B5-8F,B5-9F,B5-10F,B5-11F,B5-12F,B5-13F,B5-14F,B6-1F,B6-2F,B6-3F,B6-4F,B6-5F,B6-6F,B6-7F,B6-8F,B6-9F,B6-10F,B6-11F,B6-12F,B6-13F,B6-14F,B7-1F,B7-2F,B7-3F,B7-4F,B7-5F,B7-6F,B7-7F,B7-8F,B7-9F,B7-10F,B7-11F,B7-12F,B7-13F,B7-14F,B7-15F,B8-1F,B8-2F,B8-3F,B8-4F,B8-5F,B8-6F,B8-7F,B8-8F,B8-9F,B8-10F,B8-11F,B8-12F,B8-13F,B8-14F,B8-15F,B9-1F',
+  residents: 'A1-4F,A1-5F,A1-6F,A1-7F,A1-8F,A1-9F,A1-10F,A1-11F,A1-12F,A1-13F,A1-14F,A2-4F,A2-5F,A2-6F,A2-7F,A2-8F,A2-9F,A2-10F,A2-11F,A2-12F,A3-12F,A2-13F,A3-4F,A3-5F,A3-6F,A3-7F,A3-8F,A3-10F,A3-11F,A3-13F,A5-4F,A5-5F,A5-6F,A5-7F,A5-8F,A5-9F,A5-10F,A5-11F,A5-12F,A5-13F,A5-14F,A6-4F,A6-5F,A6-6F,A6-7F,A6-8F,A6-9F,A6-10F,A6-11F,A6-12F,A6-13F,B1-1F,B1-2F,B1-3F,B1-4F,B1-5F,B1-6F,B1-7F,B1-8F,B1-9F,B1-10F,B1-11F,B1-12F,B1-13F,B1-14F,B1-15F,B2-1F,B2-2F,B2-3F,B2-4F,B2-5F,B2-6F,B2-7F,B2-8F,B2-9F,B2-10F,B2-11F,B2-12F,B2-13F,B2-14F,B3-1F,B3-2F,B3-3F,B3-4F,B3-5F,B3-6F,B3-7F,B3-8F,B3-9F,B3-10F,B3-11F,B3-12F,B3-13F,B3-14F,B3-15F,B5-1F,B5-2F,B5-3F,B5-4F,B5-5F,B5-6F,B5-7F,B5-8F,B5-9F,B5-10F,B5-11F,B5-12F,B5-13F,B5-14F,B6-1F,B6-2F,B6-3F,B6-4F,B6-5F,B6-6F,B6-7F,B6-8F,B6-9F,B6-10F,B6-11F,B6-12F,B6-13F,B6-14F,B7-1F,B7-2F,B7-3F,B7-4F,B7-5F,B7-6F,B7-7F,B7-8F,B7-9F,B7-10F,B7-11F,B7-12F,B7-13F,B7-14F,B7-15F,B8-1F,B8-2F,B8-3F,B8-4F,B8-5F,B8-6F,B8-7F,B8-8F,B8-9F,B8-10F,B8-11F,B8-12F,B8-13F,B8-14F,B8-15F,B9-1F',
 };
 const ROLL_TICKS = 9;          // 滾動次數（越小越快）
 const GAP_MS = 200;            // 自動抽籤時，每位之間的間隔
 
 const $ = id => document.getElementById(id);
-let queue = [], pool = [], results = [], busy = false, stopFlag = false, sortMode = 'who';
+let queue = [], pool = [], results = [], busy = false, stopFlag = false, sortMode = 'who', committee = new Set();
+const canDraw = () => queue.length > 0 && (pool.length > 0 || committee.has(queue[0]));
 const SORTS = {who:'依住戶', spot:'依車位', order:'依抽出順序'};
 function wkey(w){ const m = w.match(/^([A-Z]+)(\d+)-(\d+)F$/); return m ? [m[1],+m[2],+m[3]] : [w,0,0]; }
 function cmpWho(a,b){ const x=wkey(a.who), y=wkey(b.who); return x[0]<y[0]?-1 : x[0]>y[0]?1 : (x[1]-y[1] || x[2]-y[2]); }
 function sorted(){
   const r = results.slice();
-  if(sortMode==='who') r.sort(cmpWho); else if(sortMode==='spot') r.sort((a,b)=>a.spot-b.spot);
+  if(sortMode==='who') r.sort(cmpWho); else if(sortMode==='spot') r.sort((a,b)=>(a.spot??1e9)-(b.spot??1e9));
   return r;
 }
 function renderList(lastWho){
-  $('list').innerHTML = sorted().map(r=>`<div class="item ${r.who[0]}${r.who===lastWho?' new':''}"><span>${r.who}</span><b>${r.spot}</b></div>`).join('');
+  $('list').innerHTML = sorted().map(r=>`<div class="item ${r.who[0]}${r.committee?' C':''}${r.who===lastWho?' new':''}"><span>${r.who}</span><b>${r.spot??'委員'}</b></div>`).join('');
 }
 
 // 安全亂數
@@ -146,15 +148,17 @@ function init(){
   const parse = s => s.normalize('NFKC').replace(/[\u2010-\u2015\u2212]/g,'-').split(/[,，、\n\s]+/).map(t=>t.trim().toUpperCase()).filter(Boolean);
   const skip = new Set(parse($('committee').value));
   const all = [...new Set(parse($('residents').value))];
-  const names = all.filter(n=>!skip.has(n));
-  const skipped = all.length - names.length;
+  const names = all;
+  committee = new Set(all.filter(n=>skip.has(n)));
+  const skipped = committee.size;
+  const eligible = names.length - skipped;
   const unknown = [...skip].filter(n=>!all.includes(n));
   queue = shuffle(names); results = []; stopFlag = false;
   $('list').innerHTML = ''; $('who').textContent = '準備就緒'; $('slot').textContent = '?'; $('slot').className = 'slot';
   let tip = '';
-  if(names.length > pool.length) tip = `⚠ 住戶（${names.length}）多於可抽車位（${pool.length}），${names.length-pool.length} 位將抽不到車位。`;
-  else tip = `可抽車位 ${pool.length} 個，住戶 ${names.length} 戶。`;
-  if(skipped) tip += ` 委員 ${skipped} 戶不參與。`;
+  if(eligible > pool.length) tip = `⚠ 參與住戶（${eligible}）多於可抽車位（${pool.length}），${eligible-pool.length} 位將抽不到車位。`;
+  else tip = `可抽車位 ${pool.length} 個，參與住戶 ${eligible} 戶。`;
+  if(skipped) tip += ` 委員 ${skipped} 戶輪到時會跳過並記錄為「委員」。`;
   if(unknown.length) tip += ` ⚠ 委員名單中找不到這些住戶：${unknown.join('、')}。`;
   $('msg').textContent = tip;
   update(); setBtns();
@@ -162,19 +166,27 @@ function init(){
 function update(){
   $('stat').textContent = `剩餘住戶 ${queue.length}・剩餘車位 ${pool.length}・不參與：${$('excluded').value.trim()||'無'}`;
   $('cnt').textContent = results.length ? `（${results.length}）` : '';
-  $('counter').innerHTML = `<span>待抽住戶 <b>${queue.length}</b></span><span>剩餘車位 <b>${pool.length}</b></span><span>已抽出 <b>${results.length}</b></span>`;
+  $('counter').innerHTML = `<span>待抽住戶 <b>${queue.filter(n=>!committee.has(n)).length}</b></span><span>剩餘車位 <b>${pool.length}</b></span><span>已抽出 <b>${results.filter(r=>!r.committee).length}</b></span>` + (committee.size ? `<span>委員跳過 <b>${results.filter(r=>r.committee).length}/${committee.size}</b></span>` : '');
 }
 function setBtns(){
-  const done = !queue.length || !pool.length;
+  const done = !canDraw();
   $('one').disabled = busy || done; $('auto').disabled = busy || done; $('stop').disabled = !busy;
 }
 
 async function drawOne(){
-  if(!queue.length || !pool.length) return false;
+  if(!canDraw()) return false;
   const who = queue.shift();
-  const idx = rnd(pool.length), spot = pool[idx];
   const slot = $('slot');
   $('who').textContent = who;
+  if(committee.has(who)){            // 委員：跳過，不分配車位
+    slot.className = 'slot landed';
+    slot.innerHTML = '委員<small>跳過</small>';
+    results.push({who, spot:null, committee:true});
+    renderList(who); update();
+    await sleep(250);
+    return true;
+  }
+  const idx = rnd(pool.length), spot = pool[idx];
   slot.className = 'slot rolling';
   for(let t=0;t<ROLL_TICKS;t++){
     slot.innerHTML = pool[rnd(pool.length)] + '<small>號</small>';
@@ -193,9 +205,14 @@ async function run(auto){
   do {
     const ok = await drawOne();
     if(!ok) break;
-    if(auto && queue.length && pool.length && !stopFlag) await sleep(GAP_MS);
-  } while(auto && !stopFlag && queue.length && pool.length);
+    if(auto && canDraw() && !stopFlag) await sleep(GAP_MS);
+  } while(auto && !stopFlag && canDraw());
   busy = false;
+  if(!pool.length && queue.length){   // 車位抽完：剩下的委員一併記錄
+    queue.filter(n=>committee.has(n)).forEach(w=>results.push({who:w, spot:null, committee:true}));
+    queue = queue.filter(n=>!committee.has(n));
+    renderList(); update();
+  }
   if(!queue.length) $('msg').textContent = '🎉 全部住戶抽籤完成！';
   else if(!pool.length) $('msg').textContent = `車位已抽完，尚有 ${queue.length} 位住戶未分配：${queue.join('、')}`;
   setBtns();
@@ -210,7 +227,7 @@ $('sort').onclick = ()=>{
   $('sort').textContent = '排序：' + SORTS[sortMode]; renderList();
 };
 $('copy').onclick = async ()=>{
-  const txt = sorted().map(r=>`${r.who}\t${r.spot}號`).join('\n');
+  const txt = sorted().map(r=>`${r.who}\t${r.spot==null ? '委員' : r.spot+'號'}`).join('\n');
   try{ await navigator.clipboard.writeText(txt); $('msg').textContent = `已複製結果（${SORTS[sortMode]}排序）`; }
   catch(e){ $('msg').textContent = '無法自動複製，請手動選取結果'; }
 };
