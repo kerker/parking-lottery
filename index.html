@@ -58,6 +58,9 @@ button.attn{animation:pulse 1.2s infinite}
 .counter span{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 14px;font-size:.9rem;color:var(--muted)}
 .counter b{color:var(--accent);font-size:1.15rem;font-variant-numeric:tabular-nums}
 .results{margin-top:0}
+.pl-overlay{position:fixed;inset:0;z-index:50;overflow:auto;background:#f5f6fa}
+@media(prefers-color-scheme:dark){.pl-overlay{background:#14171f}}
+.pl-close{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:12px;z-index:51}
 .printhead{display:none}
 @media print{
   :root:root:root{--bg:#fff;--card:#fff;--text:#000;--muted:#555;--line:#bbb;--accent:#000;color-scheme:light}
@@ -122,7 +125,7 @@ button.attn{animation:pulse 1.2s infinite}
       <h2>抽籤結果 <span id="cnt" style="color:var(--muted);font-weight:400"></span></h2>
       <div class="printhead" id="phead"></div>
       <div class="list" id="list"></div>
-      <div class="tools"><button id="sort">排序：依住戶</button><button id="copy">複製結果</button><button id="pdf">匯出 PDF</button></div>
+      <div class="tools"><button id="sort">排序：依住戶</button><button id="copy">複製結果</button><button id="pdf">匯出 PDF</button><button id="replay">▶ 回放動畫</button><button id="exp">匯出動畫 HTML</button></div>
     </div>
   </div>
 </div>
@@ -140,6 +143,7 @@ const GAP_MS = 200;            // 自動抽籤時，每位之間的間隔
 
 const $ = id => document.getElementById(id);
 let queue = [], pool = [], results = [], busy = false, stopFlag = false, sortMode = 'who', committee = new Set();
+let initPool = [];
 let applied = false;   // 必須先「套用設定」才能抽籤
 const canDraw = () => applied && queue.length > 0 && (pool.length > 0 || committee.has(queue[0]));
 const SORTS = {who:'依住戶', spot:'依車位', order:'依抽出順序'};
@@ -174,6 +178,7 @@ function init(){
   const max = Math.max(1, parseInt($('maxSpot').value)||1);
   const ex = parseNums($('excluded').value);
   pool = []; for(let i=1;i<=max;i++) if(!ex.has(i)) pool.push(i);
+  initPool = pool.slice();
   const parse = s => s.normalize('NFKC').replace(/[\u2010-\u2015\u2212]/g,'-').split(/[,，、\n\s]+/).map(t=>t.trim().toUpperCase()).filter(Boolean);
   const skip = new Set(parse($('committee').value));
   const all = [...new Set(parse($('residents').value))];
@@ -257,6 +262,93 @@ $('sort').onclick = ()=>{
   const ks = Object.keys(SORTS); sortMode = ks[(ks.indexOf(sortMode)+1) % ks.length];
   $('sort').textContent = '排序：' + SORTS[sortMode]; renderList();
 };
+// ===== 動畫回放播放器（頁面內回放與匯出 HTML 共用，需保持自包含）=====
+function mountPlayer(root, data){
+  root.innerHTML = '<div class="pl-wrap"><div class="pl-stage"><h2>' + data.title + '</h2><div class="pl-count"></div><div class="pl-who">按「播放」開始</div><div class="pl-arrow">▼</div><div class="pl-slot">?</div><div class="pl-btns"><button class="pl-play pl-primary">▶ 播放</button><button class="pl-re">⟲ 重播</button><button class="pl-sp">速度 1x</button></div></div><div class="pl-res"><h3></h3><div class="pl-list"></div></div></div>';
+  const q = s => root.querySelector(s);
+  const speeds = [1,2,4,8], total = data.results.length;
+  let si = 0, token = 0, idx = 0, shown = [], pool = data.spots.slice(), playing = false;
+  const sleep = ms => new Promise(r => setTimeout(r, ms / speeds[si]));
+  const rnd = n => Math.floor(Math.random() * n);
+  function draw(last){
+    q('.pl-list').innerHTML = shown.map(r => '<div class="pl-item' + (r.committee?' c':'') + (r===last?' new':'') + '"><span>' + r.who + '</span><b>' + (r.spot==null?'委員':r.spot) + '</b></div>').join('');
+    q('.pl-list').scrollTop = 1e9;
+    q('.pl-res h3').textContent = '抽籤結果（' + shown.length + '/' + total + '）';
+    q('.pl-count').innerHTML = '<span>剩餘車位 <b>' + pool.length + '</b></span><span>已抽出 <b>' + shown.filter(r=>!r.committee).length + '</b></span>';
+  }
+  async function run(my){
+    while(idx < total && my === token){
+      const r = data.results[idx], sl = q('.pl-slot');
+      q('.pl-who').textContent = r.who;
+      if(r.committee){ sl.className = 'pl-slot landed'; sl.innerHTML = '委員<small>跳過</small>'; await sleep(350); }
+      else {
+        sl.className = 'pl-slot rolling';
+        for(let t=0;t<9;t++){
+          if(my !== token) return;
+          sl.innerHTML = pool[rnd(pool.length)] + '<small>號</small>';
+          await sleep(30 + Math.pow(t/9,3)*110);
+        }
+        if(my !== token) return;
+        sl.className = 'pl-slot landed'; sl.innerHTML = r.spot + '<small>號</small>';
+        pool.splice(pool.indexOf(r.spot),1);
+      }
+      if(my !== token) return;
+      shown.push(r); idx++; draw(r);
+      await sleep(300);
+    }
+    if(my === token){ playing = false; q('.pl-play').textContent = '▶ 播放'; if(idx >= total) q('.pl-who').textContent = '🎉 抽籤完成'; }
+  }
+  function reset(){
+    token++; idx = 0; shown = []; pool = data.spots.slice(); playing = false;
+    q('.pl-slot').className = 'pl-slot'; q('.pl-slot').textContent = '?';
+    q('.pl-who').textContent = '按「播放」開始'; q('.pl-play').textContent = '▶ 播放'; draw();
+  }
+  q('.pl-play').onclick = () => {
+    if(playing){ token++; playing = false; q('.pl-play').textContent = '▶ 繼續'; return; }
+    if(idx >= total) reset();
+    playing = true; q('.pl-play').textContent = '⏸ 暫停'; run(++token);
+  };
+  q('.pl-re').onclick = () => { reset(); q('.pl-play').click(); };
+  q('.pl-sp').onclick = () => { si = (si+1) % speeds.length; q('.pl-sp').textContent = '速度 ' + speeds[si] + 'x'; };
+  draw();
+}
+const PLAYER_CSS = '.pl-wrap{--bg:#f5f6fa;--card:#fff;--text:#1d2433;--muted:#6b7385;--line:#e2e5ee;--accent:#e8590c;--accent2:#fff1e6;display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px;align-items:start;min-height:100vh;padding:16px;box-sizing:border-box;background:var(--bg);color:var(--text);font-family:-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}'
+ + '@media(prefers-color-scheme:dark){.pl-wrap{--bg:#14171f;--card:#1d222d;--text:#e8ebf2;--muted:#9099ad;--line:#2f3645;--accent:#ff8a3d;--accent2:#3a2a1d}}'
+ + '@media(max-width:760px){.pl-wrap{grid-template-columns:1fr}}'
+ + '.pl-stage,.pl-res{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center}.pl-stage h2,.pl-res h3{margin:0 0 12px;font-size:1rem;text-align:left}'
+ + '.pl-count{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}.pl-count span{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 14px;font-size:.9rem;color:var(--muted)}.pl-count b{color:var(--accent);font-size:1.15rem}'
+ + '.pl-who{font-size:2rem;font-weight:700;min-height:2.6rem}.pl-arrow{color:var(--muted);margin:4px 0}'
+ + '.pl-slot{display:inline-flex;align-items:center;justify-content:center;min-width:220px;height:140px;border-radius:18px;background:var(--accent2);border:3px solid var(--accent);font-size:4.5rem;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}.pl-slot small{font-size:1.3rem;margin-left:6px}'
+ + '.pl-slot.rolling{animation:plshake .12s infinite}.pl-slot.landed{animation:plpop .5s}@keyframes plshake{0%,100%{transform:translateY(-3px)}50%{transform:translateY(3px)}}@keyframes plpop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:scale(1)}}'
+ + '.pl-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}.pl-btns button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--text);padding:9px 14px;border-radius:10px}.pl-btns .pl-primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}'
+ + '.pl-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-height:75vh;overflow:auto}.pl-item{display:flex;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:.95rem}.pl-item b{color:var(--accent)}.pl-item.c{opacity:.75}.pl-item.c b{color:var(--muted);font-size:.85rem}.pl-item.new{animation:plpop .4s}'
+ + '@media(max-width:520px){.pl-item{padding:6px 5px;font-size:.78rem;flex-wrap:wrap}}';
+function replayData(){
+  return { title:'機車位抽籤回放', spots:initPool.slice(), results:results.map(r=>({who:r.who, spot:r.spot, committee:!!r.committee})) };
+}
+$('replay').onclick = ()=>{
+  if(!results.length){ $('msg').textContent = '目前還沒有抽籤結果可回放'; return; }
+  if(!document.getElementById('plcss')){ const st = document.createElement('style'); st.id = 'plcss'; st.textContent = PLAYER_CSS; document.head.appendChild(st); }
+  const ov = document.createElement('div'); ov.className = 'pl-overlay';
+  ov.innerHTML = '<button class="pl-close">✕ 關閉</button><div class="pl-root"></div>';
+  document.body.appendChild(ov);
+  mountPlayer(ov.querySelector('.pl-root'), replayData());
+  ov.querySelector('.pl-close').onclick = ()=>ov.remove();
+  ov.querySelector('.pl-play').click();
+};
+$('exp').onclick = ()=>{
+  if(!results.length){ $('msg').textContent = '目前還沒有抽籤結果可匯出'; return; }
+  const d = replayData(); d.title += '　' + new Date().toLocaleDateString('zh-TW');
+  const json = JSON.stringify(d).split('<').join(String.fromCharCode(92) + 'u003c');
+  const html = '<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>機車位抽籤回放</title><style>body{margin:0}' + PLAYER_CSS + '</style></head><body><div id="app"></div><scr' + 'ipt>(' + mountPlayer.toString() + ')(document.getElementById("app"),' + json + ');</scr' + 'ipt></body></html>';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([html], {type:'text/html'}));
+  a.download = '機車位抽籤回放.html';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+  $('msg').textContent = '已匯出動畫 HTML（若沒有下載，請在 GitHub 或本機開啟頁面再試）';
+};
+
 function fillHead(){
   const n = results.filter(r=>!r.committee).length, c = results.length - n;
   $('phead').textContent = `機車位抽籤結果　${new Date().toLocaleString('zh-TW')}　已分配 ${n} 戶・委員 ${c} 戶・排序：${SORTS[sortMode]}`;
