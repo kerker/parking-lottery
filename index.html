@@ -58,6 +58,17 @@ button.attn{animation:pulse 1.2s infinite}
 .counter span{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 14px;font-size:.9rem;color:var(--muted)}
 .counter b{color:var(--accent);font-size:1.15rem;font-variant-numeric:tabular-nums}
 .results{margin-top:0}
+.printhead{display:none}
+@media print{
+  :root:root:root{--bg:#fff;--card:#fff;--text:#000;--muted:#555;--line:#bbb;--accent:#000;color-scheme:light}
+  body{background:#fff}
+  .settings,.stage,.tools{display:none!important}
+  .grid{display:block}
+  .results{position:static!important;max-height:none!important;overflow:visible!important;border:0;padding:0}
+  .printhead{display:block;font-size:.9rem;color:#333;margin-bottom:8px}
+  .list{gap:6px}
+  .item{break-inside:avoid;font-size:.9rem;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 .list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
 @media(max-width:520px){.list{gap:5px}.item{padding:6px 5px!important;font-size:.78rem!important;flex-wrap:wrap;column-gap:4px}}
 .item{display:flex;justify-content:space-between;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:.95rem}
@@ -109,8 +120,9 @@ button.attn{animation:pulse 1.2s infinite}
 
     <div class="card results">
       <h2>抽籤結果 <span id="cnt" style="color:var(--muted);font-weight:400"></span></h2>
+      <div class="printhead" id="phead"></div>
       <div class="list" id="list"></div>
-      <div class="tools"><button id="sort">排序：依住戶</button><button id="copy">複製結果</button></div>
+      <div class="tools"><button id="sort">排序：依住戶</button><button id="copy">複製結果</button><button id="pdf">匯出 PDF</button></div>
     </div>
   </div>
 </div>
@@ -244,6 +256,15 @@ $('stop').onclick = ()=>{ stopFlag = true; };
 $('sort').onclick = ()=>{
   const ks = Object.keys(SORTS); sortMode = ks[(ks.indexOf(sortMode)+1) % ks.length];
   $('sort').textContent = '排序：' + SORTS[sortMode]; renderList();
+};
+function fillHead(){
+  const n = results.filter(r=>!r.committee).length, c = results.length - n;
+  $('phead').textContent = `機車位抽籤結果　${new Date().toLocaleString('zh-TW')}　已分配 ${n} 戶・委員 ${c} 戶・排序：${SORTS[sortMode]}`;
+}
+window.addEventListener('beforeprint', fillHead);
+$('pdf').onclick = ()=>{
+  if(!results.length){ $('msg').textContent = '目前還沒有抽籤結果可匯出'; return; }
+  fillHead(); window.print();   // 在結果點選「另存為 PDF」
 };
 $('copy').onclick = async ()=>{
   const txt = sorted().map(r=>`${r.who}\t${r.spot==null ? '委員' : r.spot+'號'}`).join('\n');
