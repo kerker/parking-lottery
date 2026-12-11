@@ -125,6 +125,7 @@ button.attn{animation:pulse 1.2s infinite}
         <button id="one" class="primary">抽下一位</button>
         <button id="auto">全部自動抽</button>
         <button id="stop" disabled>暫停</button>
+        <button id="spd">速度 1x</button>
       </div>
     </div>
 
@@ -146,6 +147,8 @@ const CONFIG = {
   residents: 'A1-4F,A1-5F,A1-6F,A1-7F,A1-8F,A1-9F,A1-10F,A1-11F,A1-12F,A1-13F,A1-14F,A2-4F,A2-5F,A2-6F,A2-7F,A2-8F,A2-9F,A2-10F,A2-11F,A2-12F,A3-12F,A2-13F,A3-4F,A3-5F,A3-6F,A3-7F,A3-8F,A3-10F,A3-11F,A3-13F,A5-4F,A5-5F,A5-6F,A5-7F,A5-8F,A5-9F,A5-10F,A5-11F,A5-12F,A5-13F,A5-14F,A6-4F,A6-5F,A6-6F,A6-7F,A6-8F,A6-9F,A6-10F,A6-11F,A6-12F,A6-13F,B1-1F,B1-2F,B1-3F,B1-4F,B1-5F,B1-6F,B1-7F,B1-8F,B1-9F,B1-10F,B1-11F,B1-12F,B1-13F,B1-14F,B1-15F,B2-1F,B2-2F,B2-3F,B2-4F,B2-5F,B2-6F,B2-7F,B2-8F,B2-9F,B2-10F,B2-11F,B2-12F,B2-13F,B2-14F,B3-1F,B3-2F,B3-3F,B3-4F,B3-5F,B3-6F,B3-7F,B3-8F,B3-9F,B3-10F,B3-11F,B3-12F,B3-13F,B3-14F,B3-15F,B5-1F,B5-2F,B5-3F,B5-4F,B5-5F,B5-6F,B5-7F,B5-8F,B5-9F,B5-10F,B5-11F,B5-12F,B5-13F,B5-14F,B6-1F,B6-2F,B6-3F,B6-4F,B6-5F,B6-6F,B6-7F,B6-8F,B6-9F,B6-10F,B6-11F,B6-12F,B6-13F,B6-14F,B7-1F,B7-2F,B7-3F,B7-4F,B7-5F,B7-6F,B7-7F,B7-8F,B7-9F,B7-10F,B7-11F,B7-12F,B7-13F,B7-14F,B7-15F,B8-1F,B8-2F,B8-3F,B8-4F,B8-5F,B8-6F,B8-7F,B8-8F,B8-9F,B8-10F,B8-11F,B8-12F,B8-13F,B8-14F,B8-15F,B9-1F',
 };
 const ROLL_TICKS = 9;          // 滾動次數（越小越快）
+let speed = 1;                 // 動畫倍速（可在頁面上切換）
+const SPEEDS = [0.5, 1, 2, 4, 8];
 const GAP_MS = 200;            // 自動抽籤時，每位之間的間隔
 
 const $ = id => document.getElementById(id);
@@ -228,14 +231,14 @@ async function drawOne(){
     slot.innerHTML = '委員<small>跳過</small>';
     results.push({who, spot:null, committee:true}); endTime = Date.now();
     renderList(who); update();
-    await sleep(250);
+    await sleep(250 / speed);
     return true;
   }
   const idx = rnd(pool.length), spot = pool[idx];
   slot.className = 'slot rolling';
   for(let t=0;t<ROLL_TICKS;t++){
     slot.innerHTML = pool[rnd(pool.length)] + '<small>號</small>';
-    await sleep(30 + Math.pow(t/ROLL_TICKS, 3) * 110);   // 逐漸變慢
+    await sleep((30 + Math.pow(t/ROLL_TICKS, 3) * 110) / speed);   // 逐漸變慢
   }
   pool.splice(idx,1);
   slot.className = 'slot landed';
@@ -250,7 +253,7 @@ async function run(auto){
   do {
     const ok = await drawOne();
     if(!ok) break;
-    if(auto && canDraw() && !stopFlag) await sleep(GAP_MS);
+    if(auto && canDraw() && !stopFlag) await sleep(GAP_MS / speed);
   } while(auto && !stopFlag && canDraw());
   busy = false;
   if(!pool.length && queue.length){   // 車位抽完：剩下的委員一併記錄
@@ -267,6 +270,10 @@ $('init').onclick = ()=>{ if(!busy) init(); };
 $('one').onclick = ()=>run(false);
 $('auto').onclick = ()=>run(true);
 $('stop').onclick = ()=>{ stopFlag = true; };
+$('spd').onclick = ()=>{
+  speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+  $('spd').textContent = '速度 ' + speed + 'x';
+};
 $('sort').onclick = ()=>{
   const ks = Object.keys(SORTS); sortMode = ks[(ks.indexOf(sortMode)+1) % ks.length];
   $('sort').textContent = '排序：' + SORTS[sortMode]; renderList();
@@ -280,7 +287,7 @@ function mountPlayer(root, data){
   const timeHtml = '<div class="pl-time"><div>開始時間：' + fmt(data.startTime) + '</div><div>' + (data.finished ? '結束時間：' : '最後抽籤時間：') + fmt(data.endTime) + '</div>' + (dur ? '<div>歷時：' + Math.floor(dur/60) + ' 分 ' + (dur%60) + ' 秒</div>' : '') + '</div>';
   root.innerHTML = '<div class="pl-wrap"><div class="pl-stage"><h2>' + data.title + '</h2>' + timeHtml + '<div class="pl-count"></div><div class="pl-who">按「播放」開始</div><div class="pl-arrow">▼</div><div class="pl-slot">?</div><div class="pl-btns"><button class="pl-play pl-primary">▶ 播放</button><button class="pl-re">⟲ 重播</button><button class="pl-sp">速度 1x</button></div>' + setHtml + '</div><div class="pl-res"><h3></h3><div class="pl-list"></div></div></div>';
   const q = s => root.querySelector(s);
-  const speeds = [1,2,4,8], total = data.results.length;
+  const speeds = [1,2,4,8,0.5], total = data.results.length;
   let si = 0, token = 0, idx = 0, shown = [], pool = data.spots.slice(), playing = false;
   const sleep = ms => new Promise(r => setTimeout(r, ms / speeds[si]));
   const rnd = n => Math.floor(Math.random() * n);
